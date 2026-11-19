@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>בינה מלאכותית במגמה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f5fa; --panel:#ffffff; --ink:#1b2333; --muted:#5b6578; --line:#dfe4ee;
+  --accent:#2d5bd7; --accent-soft:#e7eefc; --navy:#13213a; --navy2:#24407a;
+  --good:#1d8a4c; --good-soft:#e2f5ea; --bad:#c83c3c; --bad-soft:#fcebeb;
+  --warn:#a86b00; --warn-soft:#fff3d6; --orange:#e07a1f; --orange-soft:#fdeedf;
+  --mono:Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Heebo",Arial,sans-serif;font-size:17px;line-height:1.6}
+button{font:inherit;cursor:pointer}
+.deck{display:grid;grid-template-rows:auto 1fr auto;height:100vh;height:100dvh}
+
+/* top bar */
+.bar{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;display:flex;align-items:center;gap:14px;padding:10px 18px}
+.bar .name{font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .count{opacity:.8;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.ltr{direction:ltr;unicode-bidi:isolate;text-align:right}
+.bar a{color:#cfdcff;text-decoration:none;font-size:14px;white-space:nowrap}
+.bar a:hover{color:#fff}
+
+/* slides */
+#slides{position:relative;overflow:hidden}
+.slide{position:absolute;inset:0;overflow-y:auto;display:none;padding:28px 16px 40px}
+.slide.active{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.inner{max-width:1100px;margin:auto}
+.kicker{color:var(--accent);font-weight:700;font-size:15px;margin:0 0 4px}
+h1.t{font-size:clamp(24px,3.4vw,36px);font-weight:800;margin:0 0 6px;line-height:1.25}
+.lead{color:var(--muted);margin:0 0 20px;max-width:820px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(20,30,60,.04)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:820px){.grid2{grid-template-columns:1fr}}
+.note{font-size:14px;color:var(--muted)}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+.btn{border:0;border-radius:11px;padding:9px 16px;font-weight:700;background:var(--accent);color:#fff}
+.btn:hover{filter:brightness(1.1)}
+.btn:disabled{opacity:.4;cursor:default;filter:none}
+.btn.sec{background:var(--accent-soft);color:var(--accent)}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sim-title{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;margin:0 0 4px}
+.sim-title::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 4px var(--orange-soft)}
+.fb{border-radius:12px;padding:12px 14px;margin-top:12px;font-size:15.5px}
+.fb.good{background:var(--good-soft);color:#14532d}
+.fb.bad{background:var(--bad-soft);color:#7f1d1d}
+.fb.warn{background:var(--warn-soft);color:#6b4500}
+.fb.info{background:var(--accent-soft);color:#1e3a8a}
+.hidden{display:none!important}
+
+/* bottom nav */
+.ctrl{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--panel);border-top:1px solid var(--line)}
+.ctrl .btn{min-width:104px}
+#dots{flex:1;display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
+.dot{width:11px;height:11px;border-radius:50%;border:0;padding:0;background:var(--line)}
+.dot.on{background:var(--accent);transform:scale(1.25)}
+
+/* title slide */
+.hero{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;border-radius:22px;padding:42px 30px;position:relative;overflow:hidden}
+.hero h1{font-size:clamp(28px,4.6vw,48px);margin:10px 0;line-height:1.2;font-weight:800}
+.hero p{font-size:20px;opacity:.88;margin:0 0 22px}
+.hero .tag{background:rgba(255,255,255,.15);color:#fff}
+.hero svg{position:absolute;left:-30px;bottom:-30px;opacity:.16;width:300px}
+.toc{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:20px}
+.toc button{text-align:right;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center}
+.toc button:hover{border-color:var(--accent)}
+.toc b{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:8px;background:var(--accent-soft);color:var(--accent)}
+
+/* timeline */
+.tl{display:grid;grid-template-columns:repeat(3,1fr);gap:0;position:relative;margin:10px 0 22px}
+.tl::before{content:"";position:absolute;top:34px;right:16%;left:16%;height:4px;background:var(--line);border-radius:2px}
+.yr{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;padding:0 6px}
+.yr .c{width:70px;height:70px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:17px;background:var(--panel);border:4px solid var(--line);color:var(--muted);transition:.2s}
+.yr.now .c{border-color:var(--accent);color:var(--accent)}
+.yr.sel .c{background:var(--accent);color:#fff;border-color:var(--accent);transform:scale(1.1);box-shadow:0 0 0 7px var(--accent-soft)}
+.yr .l{font-size:14px;color:var(--muted);font-weight:700}
+.yrd h2{margin:6px 0;font-size:24px}
+.yrd ul{margin:8px 0 0;padding-inline-start:20px}
+.yrd li{margin:4px 0}
+
+/* process */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+@media (max-width:700px){.steps{grid-template-columns:repeat(2,1fr)}}
+.step{border:2px solid var(--line);background:var(--panel);border-radius:14px;padding:12px;text-align:right;position:relative;transition:.2s}
+.step .n{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:800;margin-bottom:6px}
+.step .h{font-weight:800;display:block;line-height:1.3}
+.step.sel{border-color:var(--accent);box-shadow:0 6px 18px rgba(45,91,215,.18)}
+.step.sel .n{background:var(--accent);color:#fff}
+.step.done .n{background:var(--good);color:#fff}
+.pd h3{margin:0 0 8px;font-size:21px}
+.pd .k{font-weight:700;color:var(--accent);font-size:14.5px;margin-top:10px}
+
+/* code */
+.code{background:#0f1729;color:#e2e8f0;border-radius:12px;padding:10px 0;font-family:var(--mono);font-size:14.5px;direction:ltr;text-align:left;overflow-x:auto}
+.code .ln{display:flex;padding:1px 12px;white-space:pre;border-inline-start:4px solid transparent}
+.code .ln i{font-style:normal;color:#64748b;width:28px;flex:none;user-select:none}
+.code.click .ln{cursor:pointer}
+.code.click .ln:hover{background:#1c2742}
+.code .ln.flag{background:#3b2a0b;border-color:#f59e0b}
+.code .ln.hit{background:#0f3d24;border-color:#22c55e}
+.code .ln.miss{background:#4a1515;border-color:#ef4444}
+.code .ln.fp{background:#33223f;border-color:#a78bfa}
+.code .cm{color:#7dd3a8}
+.prin{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.prin button{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:right;min-height:84px}
+.prin button b{display:block;font-size:16.5px}
+.prin button span{display:none;color:var(--muted);font-size:14.5px;margin-top:4px}
+.prin button.open{border-color:var(--accent);background:var(--accent-soft)}
+.prin button.open span{display:block}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13.5px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:4px;vertical-align:-1px}
+
+/* chapter 8 */
+.hbar{display:flex;height:46px;border-radius:12px;overflow:hidden;margin:6px 0 14px}
+.hbar button{border:0;color:#fff;font-weight:800;transition:.2s;padding:0}
+.hbar button.dim{opacity:.35}
+.topics{display:flex;flex-direction:column;gap:6px}
+.topic{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;text-align:right}
+.topic .sw{width:14px;height:14px;border-radius:4px;flex:none}
+.topic .hrs{margin-inline-start:auto;font-weight:800;color:var(--muted);white-space:nowrap}
+.topic.sel{border-color:var(--accent);background:var(--accent-soft)}
+.matrix{width:100%;border-collapse:collapse;font-size:14.5px}
+.matrix th,.matrix td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:center}
+.matrix th:first-child,.matrix td:first-child{text-align:right}
+.mdot{display:inline-block;width:14px;height:14px;border-radius:50%}
+.mdot.f{background:var(--accent)}
+.mdot.h{border:3px solid var(--accent);opacity:.5}
+
+/* tabs */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tab{border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 14px;font-weight:700;display:flex;gap:8px;align-items:center}
+.tab b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent)}
+.tab.sel{border-color:var(--accent);color:var(--accent)}
+.tab.sel b{background:var(--accent);color:#fff}
+
+/* forms */
+label.f{display:block;font-weight:700;font-size:14.5px;margin:10px 0 4px}
+textarea,select,input[type=text]{width:100%;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fbfcfe;color:var(--ink)}
+textarea{min-height:58px;resize:vertical}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{background:var(--accent-soft);color:var(--accent);text-align:right;padding:7px}
+.tbl td{border-bottom:1px solid var(--line);padding:7px;vertical-align:top}
+.tblwrap{overflow-x:auto;margin-top:12px}
+
+/* circuit + DMM */
+.circ svg{width:100%;height:auto;display:block}
+.tp{cursor:pointer}
+.tp circle{fill:#fff;stroke:var(--accent);stroke-width:3;transition:.15s}
+.tp:hover circle{fill:var(--accent-soft);r:12}
+.tp.on circle{fill:#ef4444;stroke:#7f1d1d}
+.dmm{background:#f4c430;border-radius:18px;padding:14px;width:100%;max-width:260px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.12)}
+.dmm .scr{background:#c8d5b9;border-radius:8px;font-family:var(--mono);font-size:38px;text-align:left;direction:ltr;padding:8px 12px;color:#1a2416;font-weight:700;letter-spacing:2px}
+.dmm .lb{font-size:13px;font-weight:700;color:#3d2e00;margin-top:8px}
+.chat{display:flex;gap:10px;align-items:flex-start;background:var(--accent-soft);border-radius:14px;padding:10px 12px;font-size:15px}
+.chat .av{flex:none;width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px}
+.mlog{font-size:14px;color:var(--muted);margin:8px 0 0;padding:0;list-style:none}
+.opts{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.opt{text-align:right;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:10px 12px}
+.opt:hover{border-color:var(--accent)}
+.opt.right{border-color:var(--good);background:var(--good-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.timer{font-variant-numeric:tabular-nums;font-weight:800;font-size:22px;color:var(--accent)}
+.timer.low{color:var(--bad)}
+
+/* assessment */
+.seg{display:inline-flex;background:var(--accent-soft);border-radius:12px;padding:4px}
+.seg button{border:0;background:none;padding:7px 18px;border-radius:9px;font-weight:700;color:var(--accent)}
+.seg button.sel{background:var(--accent);color:#fff}
+.arow{display:grid;grid-template-columns:1fr 70px 150px 64px;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+@media (max-width:700px){.arow{grid-template-columns:1fr 60px;}.arow input{grid-column:1/-1}}
+.arow .mx{font-weight:800;text-align:center;color:var(--accent)}
+.arow .ea{font-weight:800;text-align:center}
+.arow.na{opacity:.45}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.big{font-size:44px;font-weight:800;color:var(--accent);line-height:1}
+.meter{height:16px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:8px}
+.meter>div{height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+
+/* ML */
+.mlcards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+@media (max-width:820px){.mlcards{grid-template-columns:1fr 1fr}}
+.mlc{text-align:right;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:12px}
+.mlc .ic{font-size:26px}
+.mlc b{display:block;margin:2px 0}
+.mlc span{font-size:13.5px;color:var(--muted);display:block;line-height:1.45}
+.mlc.sel{border-color:var(--accent);box-shadow:0 6px 18px rgba(45,91,215,.18)}
+canvas{width:100%;display:block;border-radius:12px;background:#fbfcfe;border:1px solid var(--line)}
+.flow{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;margin:6px 0 12px}
+.node{flex:1;min-width:120px;border:2px solid var(--line);border-radius:12px;padding:10px;text-align:center;font-weight:700;background:var(--panel);transition:.25s}
+.node.lit{border-color:var(--orange);background:var(--orange-soft);transform:translateY(-3px)}
+.msgs{display:flex;flex-direction:column;gap:6px}
+.msg{border-inline-start:4px solid var(--orange);background:#fbfcfe;border-radius:8px;padding:6px 10px;font-size:14.5px;animation:fade .3s}
+.msg code{display:block;font-family:var(--mono);direction:ltr;text-align:left;font-size:13.5px;color:#334155;white-space:pre-wrap;margin-top:2px}
+.stat{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.stat div{flex:1;min-width:110px;background:var(--bg);border-radius:10px;padding:8px 10px;font-size:13.5px;color:var(--muted)}
+.stat b{display:block;font-size:20px;color:var(--ink);direction:ltr;unicode-bidi:isolate;text-align:right}
+.alarm{font-weight:800;border-radius:10px;padding:10px;text-align:center;margin-top:10px}
+.alarm.ok{background:var(--good-soft);color:var(--good)}
+.alarm.no{background:var(--bad-soft);color:var(--bad);animation:pulse 1s infinite}
+.alarm.idle{background:var(--bg);color:var(--muted)}
+@keyframes pulse{50%{opacity:.6}}
+
+/* actions */
+.act{display:flex;gap:14px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer}
+.act .num{font-size:30px;font-weight:800;color:var(--accent);line-height:1;min-width:46px}
+.act input{width:22px;height:22px;accent-color:var(--good);margin-top:4px;flex:none}
+.act.done{background:var(--good-soft);border-color:#b7e4c7}
+.act.done .num{color:var(--good)}
+.acts{display:flex;flex-direction:column;gap:10px}
+</style>
+</head>
+<body>
+<div class="deck">
+
+<div class="bar">
+  <span class="name" id="slideName"></span>
+  <span class="count" id="counter"></span>
+  <a href="index.html">לכל חומרי הלימוד ←</a>
+</div>
+
+<div id="slides">
+
+<!-- 1 · TITLE -->
+<section class="slide" id="s-title" data-title="פתיחה">
+ <div class="inner">
+  <div class="hero">
+   <span class="tag">שנה״ל תשפ״ז</span>
+   <h1>בינה מלאכותית במגמת<br>הנדסת אלקטרוניקה ומחשבים</h1>
+   <p>מה משתנה השנה, ולאן ממשיכים בתשפ״ח</p>
+   <button class="btn" onclick="go(1)" style="background:#fff;color:var(--navy)">מתחילים ←</button>
+   <svg viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="3"><rect x="60" y="60" width="80" height="80" rx="8"/><rect x="82" y="82" width="36" height="36" rx="4"/><path d="M75 60V30M100 60V30M125 60V30M75 140v30M100 140v30M125 140v30M60 75H30M60 100H30M60 125H30M140 75h30M140 100h30M140 125h30"/><circle cx="75" cy="25" r="5"/><circle cx="125" cy="175" r="5"/><circle cx="25" cy="100" r="5"/><circle cx="175" cy="75" r="5"/></svg>
+  </div>
+  <p class="note" style="margin-top:14px">מצגת קצרה שמרכזת את כל מה שנוגע לבינה מלאכותית בחוזר המפמ״ר לתשפ״ז ובתוכנית הלימודים המעודכנת במיקרו־בקרים (יולי 2026). בכל שקף יש סימולציה או פעילות. מעבר בין שקפים: בכפתורים למטה או בחצים במקלדת.</p>
+  <div class="toc" id="toc"></div>
+ </div>
+</section>
+
+<!-- 2 · TIMELINE -->
+<section class="slide" id="s-time" data-title="שלוש שנים, שלושה צעדים">
+ <div class="inner">
+  <p class="kicker">ציר הזמן</p>
+  <h1 class="t">שלוש שנים, שלושה צעדים</h1>
+  <p class="lead">לוחצים על שנה כדי לראות מה משתנה בה.</p>
+  <div class="tl" id="tl"></div>
+  <div class="card yrd" id="yrd"></div>
+  <p class="note">מקור: דבר המפמ״ר והפרק על נושא הפרויקטים (עמ׳ 3–4, 16–17 בחוזר).</p>
+ </div>
+</section>
+
+<!-- 3 · PROCESS -->
+<section class="slide" id="s-proc" data-title="תהליך ביצוע הפרויקט">
+ <div class="inner">
+  <p class="kicker">תהליך למידה שלם</p>
+  <h1 class="t">תהליך ביצוע הפרויקט</h1>
+  <p class="lead">ארבעה שלבים שחוזרים על עצמם. לוחצים על שלב או מפעילים את ההדגמה.</p>
+  <div class="steps" id="steps"></div>
+  <div class="row" style="margin-bottom:12px">
+   <button class="btn" id="procPlay">▶ הדגמת התהליך</button>
+   <button class="btn sec hidden" id="procLoop">↩ יש פער בין הדמיה למדידה: חוזרים לשלב 2</button>
+  </div>
+  <div class="card pd" id="pd"></div>
+ </div>
+</section>
+
+<!-- 4 · PRINCIPLE + BUG HUNT -->
+<section class="slide" id="s-prin" data-title="ה־AI מרחיב, לא מחליף">
+ <div class="inner">
+  <p class="kicker">העיקרון המנחה</p>
+  <h1 class="t">ה־AI מרחיב את יכולות התלמיד, הוא לא מחליף את הידע והחשיבה שלו</h1>
+  <p class="lead">השילוב נעשה כחלק מתהליך הנדסי מובנה: הגדרת צורך, תכנון, פיתוח, בדיקה, אימות והערכת איכות הפתרון.</p>
+  <div class="grid2">
+   <div>
+    <div class="prin" id="prin"></div>
+    <div class="fb info">ולצד זה: אחריות, אתיקה, פרטיות, זכויות יוצרים ושימוש הוגן במידע.</div>
+   </div>
+   <div class="card">
+    <p class="sim-title">סימולציה: בודקים קוד שה־AI כתב</p>
+    <p class="note" style="margin:0 0 8px">הבקשה ל־AI: <b>"לד מהבהב כל חצי שנייה, ולחיצה על הלחצן מפעילה זמזם."</b> בקוד שהתקבל יש 4 שגיאות. לוחצים על השורות החשודות ואז על "בדיקה".</p>
+    <div class="code click" id="bugCode"></div>
+    <div class="row" style="margin-top:10px">
+     <button class="btn" id="bugCheck">בדיקה</button>
+     <button class="btn ghost" id="bugReset">התחלה מחדש</button>
+     <span class="note" id="bugCount"></span>
+    </div>
+    <div class="legend hidden" id="bugLegend"><span><i style="background:#22c55e"></i>נמצאה</span><span><i style="background:#ef4444"></i>פוספסה</span><span><i style="background:#a78bfa"></i>סומנה בטעות</span></div>
+    <div id="bugFb"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- 5 · CHAPTER 8 -->
+<section class="slide" id="s-ch8" data-title="פרק 8 בתוכנית המיקרו־בקרים">
+ <div class="inner">
+  <p class="kicker">חדש בתוכנית מיקרו־בקרים · יולי 2026</p>
+  <h1 class="t">פרק 8: תכנון, ניהול והערכת פרויקטים בעידן ה־AI</h1>
+  <p class="lead">משותף לכל ההתמחויות ומהווה שלד פדגוגי לפיתוח פרויקטים מבוססי AI. נלמד באופן ספירלי לאורך התקדמות הפרויקט, לא כסיכום בסוף היחידה. מחליף את הפרק "תיב״ם ותכנון פרויקטים" באותו היקף.</p>
+  <div class="card">
+   <div class="row" style="justify-content:space-between"><b>30 שעות · לחצו על נושא</b><div class="seg"><button class="sel" data-v="hours">חלוקת שעות</button><button data-v="spiral">פריסה ספירלית</button></div></div>
+   <div id="ch8Hours">
+    <div class="hbar" id="hbar"></div>
+    <div class="grid2">
+     <div class="topics" id="topics"></div>
+     <div class="card" id="topicD" style="background:var(--bg);border:0"></div>
+    </div>
+   </div>
+   <div id="ch8Spiral" class="hidden">
+    <p class="note">הצעה לפריסת הנושאים לאורך ארבעת שלבי הפרויקט (הצעה שלנו, לא מתוך החוזר). ● נושא מרכזי בשלב · ○ חזרה והעמקה.</p>
+    <div style="overflow-x:auto"><table class="matrix" id="matrix"></table></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- 6 · THREE REQUIREMENTS -->
+<section class="slide" id="s-req" data-title="שלוש דרישות חובה">
+ <div class="inner">
+  <p class="kicker">דרישות וקריטריונים פדגוגיים לעבודה בעידן ה־AI</p>
+  <h1 class="t">שלוש דרישות חובה בעבודה על הפרויקט</h1>
+  <p class="lead">לכל דרישה יש כאן סימולציה. אותן דרישות להגנה חלות גם על הפרויקטים במכללה.</p>
+  <div class="tabs" id="reqTabs">
+   <button class="tab sel" data-t="0"><b>1</b>תיעוד כפול: הנדסי + AI</button>
+   <button class="tab" data-t="1"><b>2</b>איתור תקלות עצמאי</button>
+   <button class="tab" data-t="2"><b>3</b>הגנה מבוססת שינויים</button>
+  </div>
+
+  <!-- 6.1 documentation -->
+  <div class="reqp" data-p="0">
+   <div class="fb info" style="margin:0 0 14px">נספח ייעודי בספר הפרויקט: הפרומפטים המרכזיים, ניתוח ביקורתי של הפתרונות, ואיך הותאמו למערכת הפיזית.</div>
+   <div class="grid2">
+    <div class="card">
+     <p class="sim-title">בונים רשומה ביומן ה־AI</p>
+     <label class="f">שלב בפרויקט</label>
+     <select id="dStage"><option>1 · תכנון והצעת פרויקט</option><option>2 · בניית המעגל והדמיות</option><option>3 · תיעוד שוטף</option><option>4 · סיכום והפקת לקחים</option></select>
+     <label class="f">הפרומפט ששלחתי</label><textarea id="dPrompt"></textarea>
+     <label class="f">מה ה־AI הציע</label><textarea id="dAi"></textarea>
+     <label class="f">איך אימתתי / מה מצאתי שגוי (ניתוח ביקורתי)</label><textarea id="dCheck"></textarea>
+     <label class="f">איך הותאם למערכת הפיזית</label><textarea id="dAdapt"></textarea>
+     <div class="row" style="margin-top:12px">
+      <button class="btn" id="dAdd">הוספה לנספח</button>
+      <button class="btn sec" id="dEx">מילוי דוגמה</button>
+     </div>
+     <div id="dFb"></div>
+    </div>
+    <div class="card">
+     <div class="row" style="justify-content:space-between"><p class="sim-title">נספח AI: תצוגה מקדימה</p><button class="btn ghost" id="dCopy">העתקה</button></div>
+     <div class="tblwrap"><table class="tbl"><thead><tr><th>#</th><th>שלב</th><th>פרומפט</th><th>הצעת AI</th><th>אימות וביקורת</th><th>התאמה</th></tr></thead><tbody id="dRows"><tr><td colspan="6" class="note">עדיין אין רשומות.</td></tr></tbody></table></div>
+    </div>
+   </div>
+  </div>
+
+  <!-- 6.2 troubleshooting -->
+  <div class="reqp hidden" data-p="1">
+   <div class="fb info" style="margin:0 0 14px">AI לא מחליף מכשירי מדידה. מודדים ברב־מודד, בסקופ ובנתח לוגי, ומשווים מול הקוד וההדמיות. המנחה מכוון לאיתור שיטתי, אבל לא פותר את התקלה עבור התלמיד.</div>
+   <div class="grid2">
+    <div class="card">
+     <p class="sim-title">הלד לא נדלק. מה התקלה?</p>
+     <div class="chat" style="margin:8px 0 12px"><span class="av">AI</span><div>"נשמע שהלד שרוף. מומלץ להחליף אותו בלד חדש."<br><span class="note">האם זה נכון? לפני שמחליפים רכיב, מודדים.</span></div></div>
+     <div class="circ" id="circ"></div>
+     <p class="note" style="margin:6px 0 0">הפרוב השחור מחובר ל־GND. לוחצים על נקודת בדיקה (TP) כדי להצמיד אליה את הפרוב האדום.</p>
+     <div class="row" style="margin-top:10px"><button class="btn ghost" id="tsCode">הצגת setup()‎</button><button class="btn ghost" id="tsNew">תקלה חדשה</button></div>
+     <div class="code hidden" id="tsCodeBox" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+     <div class="dmm"><div class="scr" id="dmm">-.--</div><div class="lb">DC V · COM ← GND</div></div>
+     <ul class="mlog" id="mlog"></ul>
+     <b style="display:block;margin-top:14px">האבחנה שלי:</b>
+     <div class="opts" id="tsOpts"></div>
+     <div id="tsFb"></div>
+    </div>
+   </div>
+  </div>
+
+  <!-- 6.3 defense -->
+  <div class="reqp hidden" data-p="2">
+   <div class="fb info" style="margin:0 0 14px">הבוחן מבקש ניתוח קוד בזמן אמת, הסבר של הלוגיקה הפנימית והצעה לשינויים מבניים בקוד, בלי לממש אותם. בבחינה התלמיד עונה בעל פה. כאן בוחרים תשובה לצורך תרגול.</div>
+   <div class="grid2">
+    <div class="card">
+     <p class="sim-title">קוד הפרויקט של התלמיד</p>
+     <div class="code" id="defCode"></div>
+    </div>
+    <div class="card">
+     <div class="row" style="justify-content:space-between">
+      <span class="tag" id="defQn"></span>
+      <span class="timer" id="defTimer">60</span>
+     </div>
+     <p style="font-weight:700;font-size:18px;margin:10px 0 0" id="defQ"></p>
+     <div class="opts" id="defOpts"></div>
+     <div id="defFb"></div>
+     <div class="row" style="margin-top:12px;justify-content:space-between"><button class="btn hidden" id="defNext">השאלה הבאה ←</button><span class="note" id="defScore"></span></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- 7 · ASSESSMENT -->
+<section class="slide" id="s-eval" data-title="ה־AI במפתח ההערכה">
+ <div class="inner">
+  <p class="kicker">מפתח ההערכה לעבודות גמר ופרויקטים</p>
+  <h1 class="t">איפה ה־AI נמצא במפתח ההערכה</h1>
+  <p class="lead">בוחרים מסלול ומזיזים את המחוונים כדי לראות כמה נקודות התלמיד צובר ברכיבים שקשורים ל־AI.</p>
+  <div class="grid2" style="grid-template-columns:1.6fr 1fr">
+   <div class="card">
+    <div class="seg" id="unitSeg"><button data-u="3">3 יח״ל</button><button class="sel" data-u="5">5 יח״ל</button></div>
+    <div class="arow" style="font-weight:700;color:var(--muted);font-size:14px;border-bottom:2px solid var(--line)"><span>רכיב</span><span style="text-align:center">מקסימום</span><span>רמת ביצוע</span><span style="text-align:center">צבר</span></div>
+    <div id="arows"></div>
+   </div>
+   <div class="card">
+    <div class="note">נקודות שהתלמיד צבר מתוך הרכיבים הקשורים ל־AI</div>
+    <div class="big ltr" id="aTot"></div>
+    <div class="meter"><div id="aMeter"></div></div>
+    <div class="fb info" id="aNote"></div>
+    <p class="note">במכללה: 10 נקודות על ניתוח קוד בעזרת AI או הסבר קוד שנוצר במכונה.</p>
+    <p class="note">כדאי לאמת את חלוקת הנקודות מול הטבלה המקורית בחוזר (עמ׳ 23–26, ובמכללה עמ׳ 38–39), כי בקובץ הטבלה מפוצלת בין עמודים.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- 8 · ML -->
+<section class="slide" id="s-ml" data-title="למידת מכונה בפרויקטים">
+ <div class="inner">
+  <p class="kicker">לקראת תשפ״ח</p>
+  <h1 class="t">כיוונים ודוגמאות לשילוב למידת מכונה (ML) בפרויקטים</h1>
+  <p class="lead">לכל כיוון יש סימולציה קטנה שמראה את הרעיון. לוחצים על כרטיס.</p>
+  <div class="mlcards" id="mlcards"></div>
+  <div class="card" id="mlBox"></div>
+ </div>
+</section>
+
+<!-- 9 · ACTIONS -->
+<section class="slide" id="s-act" data-title="מה עושים כבר השנה">
+ <div class="inner">
+  <p class="kicker">סיכום</p>
+  <h1 class="t">מה עושים כבר השנה</h1>
+  <p class="lead">רשימה לסימון. הסימונים נשמרים בדפדפן הזה בלבד.</p>
+  <div class="grid2" style="grid-template-columns:1.8fr 1fr">
+   <div class="acts" id="acts"></div>
+   <div class="card" style="align-self:start">
+    <div class="note">התקדמות</div>
+    <div class="big ltr" id="actPct">0%</div>
+    <div class="meter"><div id="actMeter" style="width:0"></div></div>
+    <p class="note" style="margin-top:14px">פרטי ההשתלמויות יפורסמו באתר המגמה:<br><a href="https://edu.gov.il/tech/electronics" target="_blank" rel="noopener">edu.gov.il/tech/electronics</a></p>
+   </div>
+  </div>
+ </div>
+</section>
+
+</div>
+
+<nav class="ctrl">
+  <button class="btn sec" id="prev">→ הקודם</button>
+  <div id="dots"></div>
+  <button class="btn" id="next">הבא ←</button>
+</nav>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hooks={};
+
+/* ================= NAVIGATION ================= */
+const slides=$$('.slide');
+let cur=-1;
+const dotsEl=$('#dots');
+slides.forEach((s,i)=>{
+  const b=document.createElement('button');b.className='dot';b.title=s.dataset.title;
+  b.setAttribute('aria-label','שקף '+(i+1)+': '+s.dataset.title);b.onclick=()=>go(i);dotsEl.appendChild(b);
+  if(i>0){const t=document.createElement('button');t.innerHTML='<b>'+(i+1)+'</b><span>'+esc(s.dataset.title)+'</span>';t.onclick=()=>go(i);$('#toc').appendChild(t);}
+});
+function go(i){
+  i=Math.max(0,Math.min(slides.length-1,i));
+  if(i===cur)return;
+  if(cur>=0){const h=hooks[slides[cur].id];if(h&&h.leave)h.leave();}
+  cur=i;
+  slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+  [...dotsEl.children].forEach((d,k)=>d.classList.toggle('on',k===i));
+  $('#counter').textContent=(i+1)+' / '+slides.length;
+  $('#slideName').textContent=slides[i].dataset.title;
+  $('#prev').disabled=i===0;$('#next').disabled=i===slides.length-1;
+  slides[i].scrollTop=0;
+  try{history.replaceState(null,'','#'+(i+1))}catch(e){}
+  const h=hooks[slides[i].id];if(h&&h.enter)h.enter();
+}
+$('#prev').onclick=()=>go(cur-1);$('#next').onclick=()=>go(cur+1);
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('input,textarea,select'))return;
+  if(e.key==='ArrowLeft'||e.key==='PageDown'){go(cur+1);e.preventDefault()}
+  else if(e.key==='ArrowRight'||e.key==='PageUp'){go(cur-1);e.preventDefault()}
+  else if(e.key==='Home')go(0);else if(e.key==='End')go(slides.length-1);
+});
+
+/* ================= TIMELINE ================= */
+const years=[
+ {y:'תשפ״ו',tag:'השנה שחלפה',title:'פרויקטי IoT ותחילת הדגש על AI בהערכה',pts:['פרויקטים מבוססי IoT','תוכניות לימודים מעודכנות','חיזוק ההערכה הבית־ספרית','למידה מבוססת פרויקטים']},
+ {y:'תשפ״ז',tag:'השנה',title:'AI כחלק מתהליך הפיתוח ההנדסי',pts:['נושא הפרויקטים נשאר אותו נושא','נוסף פרק 8 בתוכנית המיקרו־בקרים: מיומנויות וכשירות בינה מלאכותית','תיעוד AI בספר הפרויקט','הגנה מבוססת שינויים'],now:1},
+ {y:'תשפ״ח',tag:'השנה הבאה',title:'נושא מרכזי חדש: למידת מכונה',pts:['פרויקטים נבחרים בכל כיתה ישלבו ML','שאר הפרויקטים ימשיכו להיות מבוססי IoT','כדאי להתחיל כבר השנה לבחור כיוון ולהיערך בציוד ובידע (שקף 8)']}
+];
+function selYear(i){
+  $$('.yr').forEach((b,k)=>b.classList.toggle('sel',k===i));
+  const y=years[i];
+  $('#yrd').innerHTML='<span class="tag">'+y.y+' · '+y.tag+'</span><h2>'+y.title+'</h2><ul>'+y.pts.map(p=>'<li>'+p+'</li>').join('')+'</ul>';
+}
+years.forEach((y,i)=>{
+  const b=document.createElement('button');b.className='yr'+(y.now?' now':'');
+  b.innerHTML='<span class="c">'+y.y+'</span><span class="l">'+y.tag+'</span>';
+  b.onclick=()=>selYear(i);$('#tl').appendChild(b);
+});
+selYear(1);
+
+/* ================= PROCESS ================= */
+const steps=[
+ {h:'תכנון והצעת פרויקט',d:'התלמיד חוקר, מתאר במילים שלו את מטרת הפרויקט ומשרטט תרשים מלבנים.',ai:'הנדסת פרומפטים וחקר חלופות: מבקשים מה־AI כמה פתרונות אפשריים ומשווים ביניהם.',doc:'הפרומפטים המרכזיים והחלופות שנבחנו, ולמה נבחרה אחת מהן.'},
+ {h:'בניית המעגל והדמיות',d:'שרטוט תוכנה, ביצוע הדמיה, איתור שגיאות ובניית המנגנון בשלבים, כדי לאתר ולתקן תקלות באופן שיטתי.',ai:'הצלבת הצעות ה־AI מול דפי נתונים, וביקורת של קוד שנוצר במכונה.',doc:'שגיאות שנמצאו בהצעות ה־AI ואיך תוקנו.'},
+ {h:'תיעוד שוטף',d:'ניהול יומן פעילות, צילום המעגל בכל שלב ותיעוד הפערים בין ההדמיה למדידות בפועל.',ai:'יומן עבודה משולב AI. המדידות עצמן נעשות במכשירי מדידה, לא ב־AI.',doc:'יומן כפול: הנדסי ו־AI, כולל צילומים ומדידות.'},
+ {h:'סיכום והפקת לקחים',d:'דיון רפלקטיבי: מה הייתי משנה במעגלי החומרה ובתוכנה?',ai:'מצגת הנדסית ותרגול הסבר ושינויי קוד בזמן אמת, לקראת ההגנה.',doc:'רפלקציה: איפה ה־AI עזר, איפה טעה, ומה למדתי.'}
+];
+let pSel=0,pTimer=null;
+steps.forEach((s,i)=>{
+  const b=document.createElement('button');b.className='step';
+  b.innerHTML='<span class="n">'+(i+1)+'</span><span class="h">'+s.h+'</span>';
+  b.onclick=()=>{stopPlay();selStep(i)};$('#steps').appendChild(b);
+});
+function selStep(i){
+  pSel=i;
+  $$('.step').forEach((b,k)=>{b.classList.toggle('sel',k===i);b.classList.toggle('done',k<i)});
+  const s=steps[i];
+  $('#pd').innerHTML='<h3>'+(i+1)+'. '+s.h+'</h3><div>'+s.d+'</div><div class="k">איפה ה־AI נכנס</div><div>'+s.ai+'</div><div class="k">מה מתעדים</div><div>'+s.doc+'</div>';
+  $('#procLoop').classList.toggle('hidden',i!==2);
+}
+function stopPlay(){clearInterval(pTimer);pTimer=null;$('#procPlay').textContent='▶ הדגמת התהליך'}
+$('#procPlay').onclick=()=>{
+  if(pTimer){stopPlay();return}
+  selStep(0);$('#procPlay').textContent='■ עצירה';
+  pTimer=setInterval(()=>{if(pSel>=3){stopPlay();return}selStep(pSel+1)},2600);
+};
+$('#procLoop').onclick=()=>{stopPlay();selStep(1)};
+selStep(0);
+hooks['s-proc']={leave:stopPlay};
+
+/* ================= PRINCIPLES + BUG HUNT ================= */
+const prins=[
+ ['לתעד את השימוש בכלי','באיזה שלב נעזרתי, איזה פרומפט שלחתי ומה קיבלתי.'],
+ ['לבדוק אמינות ולזהות שגיאות','הצלבה מול דפי נתונים, הדמיה ומדידה בפועל.'],
+ ['להסביר את ההחלטות','למה בחרתי בפתרון הזה ולא בחלופה אחרת.'],
+ ['להבין את תהליך הפיתוח','הגדרת צורך, תכנון, פיתוח, בדיקה, אימות והערכת איכות.']
+];
+prins.forEach(p=>{const b=document.createElement('button');b.innerHTML='<b>'+p[0]+'</b><span>'+p[1]+'</span>';b.onclick=()=>b.classList.toggle('open');$('#prin').appendChild(b)});
+
+const bugLines=[
+ '// AI: LED blinks every 500ms, button turns buzzer on',
+ 'const int LED    = 9;',
+ 'const int BUTTON = 2;',
+ 'const int BUZZER = 8;',
+ '// series resistor for the LED: 10 ohm',
+ '',
+ 'void setup() {',
+ '  pinMode(LED, OUTPUT);',
+ '  pinMode(BUTTON, OUTPUT);',
+ '  pinMode(BUZZER, OUTPUT);',
+ '}',
+ '',
+ 'void loop() {',
+ '  digitalWrite(LED, HIGH);',
+ '  delay(500);',
+ '  digitalWrite(LED, LOW);',
+ '  delay(500);',
+ '  if (digitalRead(BUTTON) == HIGH) {',
+ '    digitalWrite(BUZZER, HIGH);',
+ '  }',
+ '}'
+];
+const bugs=[
+ {l:[5],t:'נגד של 10Ω ללד',e:'ב־5V עם לד אדום (כ־2V) הזרם יהיה כ־300mA, והלד והפין ייפגעו. לזרם של כ־15mA צריך: (5−2)/0.015 ≈ 200Ω, ולכן בוחרים 220Ω.'},
+ {l:[9],t:'הלחצן מוגדר כיציאה',e:'לחצן הוא כניסה. אם אין נגד חיצוני, מגדירים INPUT_PULLUP. ואז לחיצה נקראת כ־LOW.'},
+ {l:[15,17],t:'delay חוסם את הלולאה',e:'הלולאה "ישנה" שנייה שלמה, והלחצן נבדק רק פעם בשנייה, אז לחיצות קצרות הולכות לאיבוד. פותרים עם millis() ומונים במקום delay.'},
+ {l:[18,19,20],t:'הזמזם לא נכבה לעולם',e:'אין else שמכבה את הזמזם, ואחרי לחיצה אחת הוא נשאר דלוק. בנוסף, עם INPUT_PULLUP לחיצה היא LOW ולא HIGH.'}
+];
+let flagged=new Set(),bugDone=false;
+function renderBug(res){
+  const box=$('#bugCode');box.innerHTML='';
+  bugLines.forEach((t,i)=>{
+    const n=i+1,d=document.createElement('div');d.className='ln';
+    d.innerHTML='<i>'+n+'</i>'+(t.trim().startsWith('//')?'<span class="cm">'+esc(t)+'</span>':esc(t)||' ');
+    if(res&&res[n])d.classList.add(res[n]);else if(flagged.has(n))d.classList.add('flag');
+    d.onclick=()=>{if(bugDone)return;flagged.has(n)?flagged.delete(n):flagged.add(n);renderBug()};
+    box.appendChild(d);
+  });
+  $('#bugCount').textContent=bugDone?'':'סומנו '+flagged.size+' שורות';
+}
+$('#bugCheck').onclick=()=>{
+  if(!flagged.size){$('#bugFb').innerHTML='<div class="fb warn">קודם מסמנים שורות חשודות.</div>';return}
+  bugDone=true;const res={};let found=0;
+  const all=new Set(bugs.flatMap(b=>b.l));
+  let html='';
+  bugs.forEach(b=>{const hit=b.l.some(n=>flagged.has(n));if(hit)found++;b.l.forEach(n=>res[n]=hit?'hit':'miss');
+    html+='<div class="fb '+(hit?'good':'bad')+'"><b>'+(hit?'✓ ':'✗ ')+'שורה '+b.l.join(', ')+': '+b.t+'</b><br>'+b.e+'</div>'});
+  let fp=0;flagged.forEach(n=>{if(!all.has(n)){res[n]='fp';fp++}});
+  renderBug(res);$('#bugLegend').classList.remove('hidden');
+  $('#bugFb').innerHTML='<div class="fb info"><b>מצאת '+found+' מתוך 4 שגיאות'+(fp?' · '+fp+' שורות סומנו בטעות':'')+'.</b> הקוד נראה סביר ואפילו מתקמפל, ובכל זאת לא יעבוד כמו שצריך.</div>'+html;
+};
+$('#bugReset').onclick=()=>{flagged.clear();bugDone=false;$('#bugFb').innerHTML='';$('#bugLegend').classList.add('hidden');renderBug()};
+renderBug();
+
+/* ================= CHAPTER 8 ================= */
+const topics=[
+ {t:'הנדסת פרומפטים וחקר חלופות מונחה AI',h:4,c:'#2d5bd7',d:'ניסוח בקשה מדויקת (דרישות, מגבלות חומרה, פורמט הפלט), ובקשה של כמה חלופות להשוואה במקום תשובה אחת.'},
+ {t:'תכנון ארכיטקטורה, הצלבת הצעות AI מול דפי נתונים',h:6,c:'#0e8f8f',d:'ה־AI מציע רכיבים וחיבורים, והתלמיד מאמת מתחי עבודה, זרמים ומיפוי פינים מול דף הנתונים.'},
+ {t:'תוכנה מודולרית וביקורת קוד שנוצר ע״י AI',h:6,c:'#7a4fd1',d:'חלוקה לפונקציות ולמודולים, וביקורת של קוד שנוצר במכונה. למשל זיהוי שימוש שגוי ב־delay במקום מונים וטיימרים, וכתיבת Unit Tests לכל רכיב.'},
+ {t:'איתור תקלות שיטתי במעבדה עם מכשירי מדידה',h:6,c:'#e07a1f',d:'רב־מודד, סקופ ונתח לוגי. משווים את המדידה בפועל לקוד ולהדמיה (ראו הסימולציה בשקף 6).'},
+ {t:'תיעוד הנדסי, אתיקה ויומן עבודה משולב AI',h:4,c:'#c2417a',d:'יומן עבודה כפול ונספח AI בספר הפרויקט. שקיפות, זכויות יוצרים, פרטיות ושימוש הוגן.'},
+ {t:'מצגת הנדסית ותרגול שינויי קוד בזמן אמת',h:4,c:'#4a7a1f',d:'הצגת הפרויקט ותרגול של הסבר ושינוי קוד בעל פה, כהכנה להגנה מבוססת שינויים.'}
+];
+const spiral=[['f','h','',''],['h','f','',''],['','f','h','h'],['','f','f','h'],['h','h','f','h'],['','','h','f']];
+let tSel=-1;
+topics.forEach((t,i)=>{
+  const s=document.createElement('button');s.style.flex=t.h;s.style.background=t.c;s.textContent=t.h;s.title=t.t;s.onclick=()=>selTopic(i);$('#hbar').appendChild(s);
+  const r=document.createElement('button');r.className='topic';r.innerHTML='<span class="sw" style="background:'+t.c+'"></span><span>'+t.t+'</span><span class="hrs">'+t.h+' ש׳</span>';r.onclick=()=>selTopic(i);$('#topics').appendChild(r);
+});
+function selTopic(i){
+  tSel=i;
+  [...$('#hbar').children].forEach((b,k)=>b.classList.toggle('dim',k!==i));
+  [...$('#topics').children].forEach((b,k)=>b.classList.toggle('sel',k===i));
+  const t=topics[i];
+  $('#topicD').innerHTML='<span class="tag" style="background:'+t.c+';color:#fff">'+t.h+' שעות · '+Math.round(t.h/30*100)+'% מהפרק</span><h3 style="margin:8px 0 6px">'+t.t+'</h3><div>'+t.d+'</div>';
+}
+selTopic(0);
+$('#matrix').innerHTML='<tr><th>נושא</th>'+steps.map((s,i)=>'<th>'+(i+1)+'. '+s.h+'</th>').join('')+'</tr>'+
+  topics.map((t,i)=>'<tr><td><span class="mdot" style="background:'+t.c+';width:10px;height:10px;margin-inline-end:6px"></span>'+t.t+'</td>'+spiral[i].map(v=>'<td>'+(v?'<span class="mdot '+v+'"></span>':'')+'</td>').join('')+'</tr>').join('');
+$$('#s-ch8 .seg button').forEach(b=>b.onclick=()=>{
+  $$('#s-ch8 .seg button').forEach(x=>x.classList.toggle('sel',x===b));
+  $('#ch8Hours').classList.toggle('hidden',b.dataset.v!=='hours');$('#ch8Spiral').classList.toggle('hidden',b.dataset.v!=='spiral');
+});
+
+/* ================= REQUIREMENTS: TABS ================= */
+$$('#reqTabs .tab').forEach(b=>b.onclick=()=>{
+  $$('#reqTabs .tab').forEach(x=>x.classList.toggle('sel',x===b));
+  $$('.reqp').forEach(p=>p.classList.toggle('hidden',p.dataset.p!==b.dataset.t));
+  if(b.dataset.t==='2')defStartTimer();else defStopTimer();
+});
+
+/* --- 6.1 documentation --- */
+const dRows=[];
+function renderDoc(){
+  $('#dRows').innerHTML=dRows.length?dRows.map((r,i)=>'<tr><td>'+(i+1)+'</td>'+[r.stage,r.prompt,r.ai,r.check||'<span style="color:var(--bad)">חסר</span>',r.adapt||'<span style="color:var(--bad)">חסר</span>'].map((v,k)=>'<td>'+(k>=3&&!(k===3?r.check:r.adapt)?v:esc(v))+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="6" class="note">עדיין אין רשומות.</td></tr>';
+}
+$('#dEx').onclick=()=>{
+  $('#dStage').selectedIndex=1;
+  $('#dPrompt').value='כתוב קוד ל־ESP32 שקורא חיישן DHT22 כל 2 שניות ומדליק מאוורר 5V כשהטמפרטורה עולה על 30°C.';
+  $('#dAi').value='קוד עם delay(2000) בלולאה, והמאוורר מחובר ישירות לפין GPIO 4.';
+  $('#dCheck').value='לפי דף הנתונים, פין GPIO מספק רק עשרות mA, והמאוורר צורך כ־200mA. בנוסף, delay חוסם את קריאת הלחצן. הקוד עבר בהדמיה, אבל במדידה הפין קרס ל־1.8V.';
+  $('#dAdapt').value='הוספתי MOSFET לוגי ודיודת חופש על המאוורר, והחלפתי את delay ב־millis(). אחרי השינוי מדדתי 5V על המאוורר.';
+  $('#dFb').innerHTML='';
+};
+$('#dAdd').onclick=()=>{
+  const r={stage:$('#dStage').value,prompt:$('#dPrompt').value.trim(),ai:$('#dAi').value.trim(),check:$('#dCheck').value.trim(),adapt:$('#dAdapt').value.trim()};
+  if(!r.prompt||!r.ai){$('#dFb').innerHTML='<div class="fb warn">צריך למלא לפחות את הפרומפט ואת מה שה־AI הציע.</div>';return}
+  dRows.push(r);renderDoc();
+  const miss=[];if(!r.check)miss.push('ניתוח ביקורתי');if(!r.adapt)miss.push('התאמה למערכת הפיזית');
+  $('#dFb').innerHTML=miss.length?'<div class="fb bad">הרשומה נוספה, אבל חסר בה: <b>'+miss.join(' ו')+'</b>. העתקה של פרומפט ותשובה בלבד אינה עומדת בדרישת התיעוד.</div>':'<div class="fb good">רשומה מלאה: פרומפט, הצעה, ביקורת והתאמה. כך נראה תיעוד שעומד בדרישה.</div>';
+  ['#dPrompt','#dAi','#dCheck','#dAdapt'].forEach(s=>$(s).value='');
+};
+$('#dCopy').onclick=()=>{
+  if(!dRows.length)return;
+  const txt=['#\tשלב\tפרומפט\tהצעת AI\tאימות וביקורת\tהתאמה'].concat(dRows.map((r,i)=>[i+1,r.stage,r.prompt,r.ai,r.check,r.adapt].join('\t'))).join('\n');
+  try{navigator.clipboard.writeText(txt).then(()=>{$('#dCopy').textContent='הועתק ✓';setTimeout(()=>$('#dCopy').textContent='העתקה',1500)})}catch(e){}
+};
+
+/* --- 6.2 troubleshooting --- */
+$('#circ').innerHTML=`<svg viewBox="0 0 560 230" font-family="Heebo,Arial" font-size="14">
+ <g stroke="#1b2333" stroke-width="3" fill="none">
+  <path d="M136 60H205M285 60H350M382 60H500V170H136"/>
+  <rect x="205" y="48" width="80" height="24" rx="3" fill="#fff"/>
+  <path d="M382 44V76"/>
+ </g>
+ <circle id="glow" cx="366" cy="60" r="30" fill="#fde047" opacity="0"/>
+ <polygon points="350,44 350,76 382,60" fill="#ef4444" stroke="#1b2333" stroke-width="3"/>
+ <path d="M372 36l10-12M382 40l10-12" stroke="#1b2333" stroke-width="2"/>
+ <rect x="16" y="30" width="120" height="170" rx="10" fill="#13213a"/>
+ <text x="76" y="112" fill="#fff" text-anchor="middle" font-weight="700" font-size="16">Arduino</text>
+ <text x="128" y="55" fill="#cfdcff" text-anchor="end" font-size="13">D9</text>
+ <text x="128" y="165" fill="#cfdcff" text-anchor="end" font-size="13">GND</text>
+ <text x="245" y="38" text-anchor="middle" font-weight="700">220Ω</text>
+ <text x="366" y="104" text-anchor="middle" font-weight="700">LED</text>
+ <g class="tp" data-tp="0"><circle cx="170" cy="60" r="10"/><text x="170" y="94" text-anchor="middle" fill="#2d5bd7" font-weight="700">TP1</text></g>
+ <g class="tp" data-tp="1"><circle cx="318" cy="60" r="10"/><text x="318" y="94" text-anchor="middle" fill="#2d5bd7" font-weight="700">TP2</text></g>
+ <g class="tp" data-tp="2"><circle cx="440" cy="60" r="10"/><text x="440" y="94" text-anchor="middle" fill="#2d5bd7" font-weight="700">TP3</text></g>
+ <circle cx="200" cy="170" r="8" fill="#1b2333"/><text x="200" y="198" text-anchor="middle" font-weight="700">COM</text>
+</svg>`;
+const faults=[
+ {id:'code',v:[0,0,0],fb:'TP1 (פין D9) מודד 0V: הבקר לא מוציא מתח בכלל, ולכן אין טעם להחליף לד או נגד. ב־setup() חסרה השורה pinMode(LED, OUTPUT). ההצעה של ה־AI להחליף לד לא הייתה פותרת דבר.'},
+ {id:'res',v:[5,0,0],fb:'TP1 מודד 5V ו־TP2 מודד 0V: המתח לא עובר דרך הנגד. הנגד פתוח, או שיש הלחמה קרה או חוט מנותק ליד הנגד. החלפת הלד לא הייתה עוזרת.'},
+ {id:'led',v:[5,5,0],fb:'5V משני צידי הנגד פירושו שלא זורם זרם, וכל המתח נופל על הלד. הלד מחובר הפוך או שרוף. לפני שמחליפים, בודקים את הכיוון (הרגל הארוכה היא האנודה). הפעם ה־AI צדק, אבל רק המדידה הוכיחה את זה.'}
+];
+const diag=[['led','הלד שרוף או מחובר הפוך'],['res','נגד פתוח / הלחמה קרה ליד הנגד'],['code','תקלת תוכנה: הפין לא הוגדר כיציאה']];
+let fault,meas=[],tsDone=false,lastF=-1;
+function newFault(){
+  let k;do{k=Math.floor(Math.random()*faults.length)}while(k===lastF);lastF=k;fault=faults[k];
+  meas=[];tsDone=false;$('#dmm').textContent='-.--';$('#mlog').innerHTML='';$('#tsFb').innerHTML='';
+  $$('.tp').forEach(t=>t.classList.remove('on'));
+  $('#tsOpts').innerHTML='';diag.forEach(d=>{const b=document.createElement('button');b.className='opt';b.textContent=d[1];b.onclick=()=>answerTs(d[0],b);$('#tsOpts').appendChild(b)});
+  const lines=['void setup() {',fault.id==='code'?'  // pinMode(LED, OUTPUT);  <- ?':'  pinMode(LED, OUTPUT);','}','','void loop() {','  digitalWrite(LED, HIGH);','}'];
+  $('#tsCodeBox').innerHTML=lines.map((t,i)=>'<div class="ln"><i>'+(i+1)+'</i>'+(t.includes('//')?'<span class="cm">'+esc(t)+'</span>':esc(t)||' ')+'</div>').join('');
+  $('#tsCodeBox').classList.add('hidden');$('#tsCode').textContent='הצגת setup()‎';
+}
+$$('.tp').forEach(g=>g.onclick=()=>{
+  const k=+g.dataset.tp;$$('.tp').forEach(t=>t.classList.toggle('on',t===g));
+  const v=Math.max(0,fault.v[k]+(fault.v[k]?(Math.random()-.5)*.06:Math.random()*.01));
+  $('#dmm').textContent=v.toFixed(2);meas.push(k);
+  const li=document.createElement('li');li.textContent='מדידה '+meas.length+': TP'+(k+1)+' = '+v.toFixed(2)+' V';$('#mlog').appendChild(li);
+});
+$('#tsCode').onclick=()=>{const h=$('#tsCodeBox').classList.toggle('hidden');$('#tsCode').textContent=h?'הצגת setup()‎':'הסתרת הקוד'};
+function answerTs(id,btn){
+  if(tsDone)return;
+  if(!meas.length){$('#tsFb').innerHTML='<div class="fb warn">רגע: עוד לא מדדת כלום. אבחנה בלי מדידה היא ניחוש, וזו בדיוק הטעות של ה־AI.</div>';return}
+  tsDone=true;const ok=id===fault.id;
+  $$('#tsOpts .opt').forEach((b,i)=>{if(diag[i][0]===fault.id)b.classList.add('right');else if(b===btn)b.classList.add('wrong')});
+  $('#glow').setAttribute('opacity',0);
+  $('#tsFb').innerHTML='<div class="fb '+(ok?'good':'bad')+'"><b>'+(ok?'✓ אבחנה נכונה':'✗ לא בדיוק')+'</b> · '+meas.length+' מדידות<br>'+fault.fb+'</div><div class="fb info">במעגל תקין מודדים: TP1 = 5V · TP2 ≈ 2V (מפל המתח על הלד) · TP3 = 0V.</div>';
+}
+$('#tsNew').onclick=newFault;
+newFault();
+
+/* --- 6.3 defense --- */
+const defLines=['const int LED = 9, BUTTON = 2;','','void setup() {','  Serial.begin(9600);','  pinMode(LED, OUTPUT);','  pinMode(BUTTON, INPUT_PULLUP);','}','','void blinkLed() {','  digitalWrite(LED, HIGH);','  delay(500);','  digitalWrite(LED, LOW);','  delay(500);','}','','bool buttonPressed() {','  return digitalRead(BUTTON) == LOW;','}','','void loop() {','  blinkLed();','  if (buttonPressed()) Serial.println("pressed");','}'];
+$('#defCode').innerHTML=defLines.map((t,i)=>'<div class="ln"><i>'+(i+1)+'</i>'+(esc(t)||' ')+'</div>').join('');
+const defQs=[
+ {q:'"אני לוחץ על הלחצן והמערכת לא תמיד מגיבה." הסבר למה, ואיזה שינוי מבני תציע?',o:['blinkLed() חוסמת את הלולאה שנייה שלמה בגלל delay. כדאי לעבור לתזמון עם millis(), כך שהלולאה תרוץ כל הזמן ותבדוק את הלחצן.','הלחצן תקול. צריך להחליף אותו.','כדאי להגדיל את ה־delay ל־1000 כדי שהלחצן "יספיק" להיקרא.'],a:0,e:'זה הליבה של "ביקורת קוד": זיהוי שימוש ב־delay במקום מונים וטיימרים.'},
+ {q:'מה יקרה אם נחליף את INPUT_PULLUP ב־INPUT, בלי נגד חיצוני?',o:['הלחצן ימשיך לעבוד בדיוק כמו קודם.','הכניסה תהיה "צפה" כשהלחצן לא לחוץ, והקריאות יהיו אקראיות. יודפס "pressed" גם בלי לחיצה.','הלד יפסיק להבהב.'],a:1,e:'בלי pull-up הכניסה לא מחוברת לשום מתח מוגדר כשהלחצן פתוח.'},
+ {q:'הבוחן מבקש: "הוסף חיישן טמפרטורה שמפסיק את ההבהוב מעל 40°C." איך תשנה את מבנה הקוד? (רק להסביר, בלי לממש)',o:['אכתוב את קריאת החיישן בתוך buttonPressed().','אעביר את כל הקוד לתוך setup().','אוסיף פונקציה נפרדת readTemp(), וב־loop() אקרא ל־blinkLed() רק אם הטמפרטורה מתחת ל־40.'],a:2,e:'קוד מודולרי: לכל רכיב פונקציה משלו, ו־loop() רק מתזמר ביניהן.'},
+ {q:'למה buttonPressed() מחזירה true כש־digitalRead מחזיר LOW?',o:['עם INPUT_PULLUP הכניסה נמצאת ב־HIGH במנוחה, ולחיצה מחברת אותה ל־GND. לכן לחיצה = LOW.','זו טעות בקוד, צריך לכתוב HIGH.','LOW פירושו שהלחצן מנותק מהבקר.'],a:0,e:'הסבר של הלוגיקה הפנימית, ולא רק "זה עובד".'}
+];
+let dq=0,dScore=0,dAns=false,dTime=60,dInt=null;
+function defShow(){
+  const q=defQs[dq];dAns=false;
+  $('#defQn').textContent='שאלת בוחן '+(dq+1)+' מתוך '+defQs.length;$('#defQ').textContent=q.q;$('#defFb').innerHTML='';$('#defNext').classList.add('hidden');
+  $('#defOpts').innerHTML='';q.o.forEach((o,i)=>{const b=document.createElement('button');b.className='opt';b.textContent=o;b.onclick=()=>defAnswer(i);$('#defOpts').appendChild(b)});
+  $('#defScore').textContent='ניקוד: '+dScore+' מתוך '+defQs.length;
+  dTime=60;defTick(true);
+}
+function defTick(reset){
+  if(!reset)dTime=Math.max(0,dTime-1);
+  $('#defTimer').textContent=dAns?'✓':(dTime?dTime:'הזמן נגמר');$('#defTimer').classList.toggle('low',!dAns&&dTime<=10);
+}
+function defStartTimer(){defStopTimer();dInt=setInterval(()=>{if(!dAns)defTick()},1000)}
+function defStopTimer(){clearInterval(dInt);dInt=null}
+function defAnswer(i){
+  if(dAns)return;dAns=true;const q=defQs[dq],ok=i===q.a;if(ok)dScore++;
+  $$('#defOpts .opt').forEach((b,k)=>{if(k===q.a)b.classList.add('right');else if(k===i)b.classList.add('wrong')});
+  $('#defFb').innerHTML='<div class="fb '+(ok?'good':'bad')+'">'+(ok?'✓ נכון. ':'✗ לא נכון. ')+q.e+'</div>';
+  $('#defScore').textContent='ניקוד: '+dScore+' מתוך '+defQs.length;defTick(true);
+  const last=dq===defQs.length-1;$('#defNext').textContent=last?'התחלה מחדש ↻':'השאלה הבאה ←';$('#defNext').classList.remove('hidden');
+}
+$('#defNext').onclick=()=>{if(dq===defQs.length-1){dq=0;dScore=0}else dq++;defShow()};
+defShow();
+hooks['s-req']={enter:()=>{if(!$('.reqp[data-p="2"]').classList.contains('hidden'))defStartTimer()},leave:defStopTimer};
+
+/* ================= ASSESSMENT ================= */
+const aRows=[
+ {t:'הבנת קוד תוך שימוש ב־AI: ניתוח הקוד, הסבר הלוגיקה והצעת שינויים',p3:10,p5:10},
+ {t:'שקיפות וביקורת של כלי AI בחוברת: באילו שלבים נעזר ואיך אימת',p3:10,p5:3},
+ {t:'מורכבות וטכנולוגיות חדשות. מומלץ לשלב למידת מכונה (TinyML או מודל במחשב חיצוני)',p3:null,p5:10},
+ {t:'בקיאות בקוד מודולרי: שינויים מבניים לפי דרישת הבוחן בזמן אמת',p3:null,p5:20}
+];
+let unit=5;const aLvl=aRows.map(()=>80);
+function renderEval(){
+  $('#arows').innerHTML='';
+  aRows.forEach((r,i)=>{
+    const m=unit===3?r.p3:r.p5,d=document.createElement('div');d.className='arow'+(m==null?' na':'');
+    d.innerHTML='<span>'+r.t+'</span><span class="mx">'+(m==null?'–':m)+'</span><input type="range" min="0" max="100" step="10" value="'+aLvl[i]+'" '+(m==null?'disabled':'')+' aria-label="רמת ביצוע"><span class="ea"></span>';
+    d.querySelector('input').oninput=ev=>{aLvl[i]=+ev.target.value;updEval()};
+    $('#arows').appendChild(d);
+  });
+  updEval();
+}
+function updEval(){
+  let max=0,got=0;
+  [...$('#arows').children].forEach((d,i)=>{const m=unit===3?aRows[i].p3:aRows[i].p5;const e=m==null?0:Math.round(m*aLvl[i]/100);if(m!=null){max+=m;got+=e}d.querySelector('.ea').textContent=m==null?'–':e});
+  $('#aTot').textContent=got+' / '+max;$('#aMeter').style.width=(max?got/max*100:0)+'%';
+  $('#aNote').innerHTML=unit===5?'ב־5 יח״ל נדרש בנוסף <b>יומן עבודה כפול</b> (הנדסי + AI). שימו לב: 20 נקודות על שינויים מבניים בזמן אמת, ולכן התרגול בשקף 6 חשוב.':'ב־3 יח״ל הרכיבים הקשורים ל־AI הם הבנת קוד ושקיפות בחוברת.';
+}
+$$('#unitSeg button').forEach(b=>b.onclick=()=>{unit=+b.dataset.u;$$('#unitSeg button').forEach(x=>x.classList.toggle('sel',x===b));renderEval()});
+// keep row focus while dragging: re-render only updates on input; restore focus
+renderEval();
+
+/* ================= ML ================= */
+const mls=[
+ {k:'img',ic:'📷',h:'מערכות זיהוי תמונות',d:'מצלמה שמחוברת ישירות לבקר, או ל־PC שמעבד את המידע ומעביר אותו לבקר בתקשורת טורית.'},
+ {k:'voice',ic:'🎙️',h:'זיהוי וסיווג קולי',d:'אימון מודל TinyML שמוטמע על הבקר לזיהוי פקודות ספציפיות, רעשים חריגים או סוגי צלילים.'},
+ {k:'motion',ic:'📈',h:'ניתוח תנועה ותחזוקה חזויה',d:'חיישני תאוצה וג׳ירוסקופ לזיהוי מחוות יד ויציבה. מודל שמנבא תקלות מנתוני רטט, זרם וטמפרטורה.'},
+ {k:'llm',ic:'💬',h:'שילוב מודלי שפה (LLM)',d:'מחשב מקומי שמריץ LLM (כדוגמת GEMMA) וחושף API לבקר שמחובר לאינטרנט (ESP32).'}
+];
+let mlSel=null;
+mls.forEach(m=>{const b=document.createElement('button');b.className='mlc';b.innerHTML='<div class="ic">'+m.ic+'</div><b>'+m.h+'</b><span>'+m.d+'</span>';b.onclick=()=>selMl(m.k);b.dataset.k=m.k;$('#mlcards').appendChild(b)});
+function selMl(k){
+  stopMotion();mlSel=k;
+  $$('.mlc').forEach(b=>b.classList.toggle('sel',b.dataset.k===k));
+  ({img:mlImg,voice:mlVoice,motion:mlMotion,llm:mlLlm})[k]();
+}
+function fitCanvas(c,h){const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=r.width*d;c.height=h*d;c.style.height=h+'px';const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,w:r.width,h}}
+
+/* flow sim (image + LLM) */
+function flowSim(title,intro,nodes,stepsArr,outro){
+  $('#mlBox').innerHTML='<p class="sim-title">'+title+'</p><p class="note" style="margin:0 0 8px">'+intro+'</p><div class="flow" id="fNodes">'+nodes.map(n=>'<div class="node">'+n+'</div>').join('')+'</div><div class="row" style="margin-bottom:10px"><button class="btn" id="fNext">שלב הבא ←</button><button class="btn ghost" id="fReset">התחלה מחדש</button></div><div class="msgs" id="fMsgs"></div><div id="fOut"></div>';
+  let i=0;
+  const nd=()=>$$('#fNodes .node');
+  $('#fNext').onclick=()=>{
+    if(i>=stepsArr.length)return;const s=stepsArr[i++];
+    nd().forEach((n,k)=>n.classList.toggle('lit',k===s.f||k===s.t));
+    const m=document.createElement('div');m.className='msg';m.innerHTML='<b>'+nodes[s.f]+(s.f!==s.t?' ← '+nodes[s.t]:'')+'</b> · '+s.l+(s.p?'<code>'+esc(s.p)+'</code>':'');
+    $('#fMsgs').appendChild(m);
+    if(i>=stepsArr.length){$('#fNext').disabled=true;$('#fOut').innerHTML=outro}
+  };
+  $('#fReset').onclick=()=>{i=0;$('#fMsgs').innerHTML='';$('#fOut').innerHTML='';$('#fNext').disabled=false;nd().forEach(n=>n.classList.remove('lit'))};
+}
+function mlImg(){
+  const objs=[['בקבוק פלסטיק',2,'פלסטיק'],['פחית',1,'מתכת'],['קרטון',3,'נייר']];const o=objs[Math.floor(Math.random()*3)],c=(0.86+Math.random()*.12).toFixed(2);
+  flowSim('סימולציה: מיון פסולת עם מצלמה','המודל רץ במחשב, והבקר מקבל רק את התוצאה בתקשורת טורית ומפעיל את המנוע.',
+   ['📷 מצלמה','💻 PC · מודל','🎛️ בקר','⚙️ סרוו'],
+   [{f:0,t:1,l:'פריים 320×240 נשלח למחשב',p:'frame #1042 (RGB, 230KB)'},
+    {f:1,t:1,l:'הסקה (inference) במודל',p:'{"label":"'+o[0]+'","conf":'+c+'}'},
+    {f:1,t:2,l:'שליחה בתקשורת טורית (UART)',p:'CLS:'+o[1]+'\\n'},
+    {f:2,t:3,l:'הבקר מפעיל את הסרוו',p:'servo.write('+(o[1]*45)+'); // '+o[2]}],
+   '<div class="fb warn">שאלה לדיון: מה הבקר צריך לעשות אם הביטחון (conf) נמוך מ־0.6? כאן נכנסת החשיבה ההנדסית של התלמיד.</div>');
+}
+function mlLlm(){
+  flowSim('סימולציה: ESP32 שואל מודל שפה מקומי','המחשב המקומי מריץ את GEMMA וחושף API פשוט. ה־ESP32 שולח נתוני חיישנים ומקבל החלטה.',
+   ['📡 ESP32','🖥️ API מקומי','🧠 GEMMA'],
+   [{f:0,t:1,l:'HTTP POST /ask',p:'{"temp":31.5,"hum":64,"q":"להפעיל מאוורר?"}'},
+    {f:1,t:2,l:'פרומפט למודל',p:'נתוני חדר: 31.5°C, לחות 64%.\nהחזר JSON עם action ו-reason.'},
+    {f:2,t:1,l:'תשובת המודל',p:'{"action":"fan_on","reason":"טמפרטורה מעל 30°C"}'},
+    {f:1,t:0,l:'HTTP 200',p:'{"action":"fan_on"}'},
+    {f:0,t:0,l:'ביצוע בבקר אחרי בדיקת תקינות',p:'if (action == "fan_on" && temp < 60) digitalWrite(FAN, HIGH);'}],
+   '<div class="fb warn">גם כאן ה־AI לא מקבל את המילה האחרונה. מודל שפה יכול לטעות, ולכן ספי הבטיחות כתובים בקוד של הבקר, ולא בפרומפט.</div>');
+}
+
+/* kNN voice */
+let kPts=[],kCls=0,kMode='add',kTest=null;
+function kInit(){kPts=[];kTest=null;const rnd=(m,s)=>m+(Math.random()-.5)*s;for(let i=0;i<6;i++){kPts.push({x:rnd(.68,.3),y:rnd(.66,.3),c:0});kPts.push({x:rnd(.3,.3),y:rnd(.3,.3),c:1})}}
+const kCol=['#2d5bd7','#e07a1f'],kName=['פקודה: "הדלק"','רעש רקע'];
+function kClassify(p,k){const d=kPts.map(q=>({q,d:Math.hypot(q.x-p.x,q.y-p.y)})).sort((a,b)=>a.d-b.d).slice(0,k);const v=[0,0];d.forEach(n=>v[n.q.c]++);return{c:v[0]>=v[1]?0:1,n:d,v}}
+function mlVoice(){
+  if(!kPts.length)kInit();
+  $('#mlBox').innerHTML='<p class="sim-title">סימולציה: אימון מסווג קולי (k השכנים הקרובים, k=3)</p><p class="note" style="margin:0 0 8px">כל נקודה היא הקלטה קצרה, שמיוצגת על ידי שני מאפיינים מפושטים. במצב "אימון" מוסיפים דוגמאות. במצב "בדיקה" לוחצים כדי לסווג צליל חדש. הרקע מראה מה המודל יחליט בכל אזור.</p>'+
+   '<div class="row" style="margin-bottom:10px"><div class="seg" id="kMode"><button data-m="add" class="sel">אימון</button><button data-m="test">בדיקה</button></div><div class="seg" id="kCls"><button data-c="0" class="sel">'+kName[0]+'</button><button data-c="1">'+kName[1]+'</button></div><button class="btn ghost" id="kReset">איפוס</button></div><canvas id="kCv"></canvas><div id="kFb"></div>';
+  $$('#kMode button').forEach(b=>b.onclick=()=>{kMode=b.dataset.m;$$('#kMode button').forEach(x=>x.classList.toggle('sel',x===b));$('#kCls').style.visibility=kMode==='add'?'visible':'hidden'});
+  $$('#kCls button').forEach(b=>b.onclick=()=>{kCls=+b.dataset.c;$$('#kCls button').forEach(x=>x.classList.toggle('sel',x===b))});
+  $('#kReset').onclick=()=>{kInit();$('#kFb').innerHTML='';kDraw()};
+  $('#kCv').onclick=e=>{
+    const r=e.target.getBoundingClientRect(),p={x:(e.clientX-r.left)/r.width,y:1-(e.clientY-r.top)/r.height};
+    if(kMode==='add'){kPts.push({...p,c:kCls});kTest=null;$('#kFb').innerHTML='<div class="fb info">'+kPts.length+' דוגמאות אימון. המודל מתעדכן מיד.</div>'}
+    else{kTest=p;const res=kClassify(p,3);$('#kFb').innerHTML='<div class="fb '+(res.c?'warn':'good')+'">הסיווג: <b>'+kName[res.c]+'</b> (הצבעה '+Math.max(...res.v)+' מתוך 3 שכנים). '+(res.c===0?'הבקר מדליק את האור.':'הבקר מתעלם מהצליל.')+'</div>'}
+    kDraw();
+  };
+  kDraw();
+}
+function kDraw(){
+  const c=$('#kCv');if(!c)return;const {x,w,h}=fitCanvas(c,300),pad=0;
+  const N=46,M=Math.round(N*h/w);
+  if(kPts.length>=3)for(let i=0;i<N;i++)for(let j=0;j<M;j++){const r=kClassify({x:(i+.5)/N,y:1-(j+.5)/M},3);x.fillStyle=r.c?'rgba(224,122,31,.13)':'rgba(45,91,215,.12)';x.fillRect(i*w/N,j*h/M,w/N+1,h/M+1)}
+  x.fillStyle='#5b6578';x.font='12px Heebo,Arial';x.textAlign='left';x.fillText('עוצמה ←',8,h-8);x.save();x.translate(14,h-60);x.rotate(-Math.PI/2);x.fillText('תדר ←',0,0);x.restore();
+  if(kTest){const r=kClassify(kTest,3);x.strokeStyle='#1b2333';x.setLineDash([4,4]);r.n.forEach(n=>{x.beginPath();x.moveTo(kTest.x*w,(1-kTest.y)*h);x.lineTo(n.q.x*w,(1-n.q.y)*h);x.stroke()});x.setLineDash([])}
+  kPts.forEach(p=>{x.beginPath();x.arc(p.x*w,(1-p.y)*h,7,0,7);x.fillStyle=kCol[p.c];x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke()});
+  if(kTest){const r=kClassify(kTest,3);x.font='bold 22px Arial';x.textAlign='center';x.textBaseline='middle';x.fillStyle=kCol[r.c];x.fillText('★',kTest.x*w,(1-kTest.y)*h);x.textBaseline='alphabetic'}
+}
+
+/* predictive maintenance */
+let mInt=null,mData=[],mFault=0,mTrain=null,mModel=null,mT=0;
+function mSample(){
+  mT++;const n=()=>(Math.random()-.5)*2,f=mFault/100;
+  return{vib:1+.12*n()+f*(.9+.5*Math.sin(mT/3)),cur:2+.06*n()+f*.7,tmp:40+.25*n()+f*9};
+}
+function mlMotion(){
+  $('#mlBox').innerHTML='<p class="sim-title">סימולציה: תחזוקה חזויה של מנוע</p><p class="note" style="margin:0 0 8px">המודל לומד איך נראה מנוע תקין (ממוצע ופיזור של רטט, זרם וטמפרטורה), ומתריע כשמדידה חורגת ביותר מ־3 סטיות תקן. קודם מאמנים, ואחר כך מגדילים את הבלאי.</p>'+
+   '<div class="row" style="margin-bottom:10px"><button class="btn" id="mTrainB">אימון על נתונים תקינים (4 שניות)</button><label style="flex:1;min-width:200px;font-weight:700;font-size:14.5px">בלאי במסב: <span id="mFv">0</span>%<input type="range" id="mF" min="0" max="100" value="0"></label></div><canvas id="mCv"></canvas>'+
+   '<div class="stat"><div>רטט<b id="sV">–</b></div><div>זרם<b id="sC">–</b></div><div>טמפרטורה<b id="sT">–</b></div><div>ציון חריגה<b id="sZ">–</b></div></div><div class="alarm idle" id="mAl">המודל עוד לא אומן</div><div id="mFb"></div>';
+  mFault=0;mModel=null;mTrain=null;mData=[];mZ=[];
+  $('#mF').oninput=e=>{mFault=+e.target.value;$('#mFv').textContent=mFault};
+  $('#mTrainB').onclick=()=>{mTrain=[];mModel=null;$('#mTrainB').disabled=true;$('#mAl').className='alarm idle';$('#mAl').textContent='אוסף נתוני אימון…';$('#mFb').innerHTML=''};
+  startMotion();
+}
+function startMotion(){stopMotion();mInt=setInterval(mStep,100)}
+function stopMotion(){clearInterval(mInt);mInt=null}
+function mStep(){
+  if(!$('#mCv')){stopMotion();return}
+  const s=mSample();mData.push(s);if(mData.length>150)mData.shift();
+  if(mTrain){mTrain.push(s);$('#mAl').textContent='אוסף נתוני אימון… '+mTrain.length+'/40';
+    if(mTrain.length>=40){const st=k=>{const a=mTrain.map(r=>r[k]),m=a.reduce((p,c)=>p+c)/a.length,sd=Math.sqrt(a.reduce((p,c)=>p+(c-m)**2,0)/a.length)||.01;return{m,sd}};
+      mModel={vib:st('vib'),cur:st('cur'),tmp:st('tmp'),dirty:mTrain.some(r=>r.tmp>42)};mTrain=null;$('#mTrainB').disabled=false;
+      $('#mFb').innerHTML=mModel.dirty?'<div class="fb bad">האימון נעשה על מנוע שכבר היה בו בלאי. המודל למד שמצב תקול הוא "נורמלי", ולכן לא יתריע. אפסו את הבלאי ל־0 ואמנו מחדש.</div>':'<div class="fb good">המודל אומן. עכשיו מגדילים את הבלאי בהדרגה. באיזה אחוז הוא מתריע?</div>'}}
+  $('#sV').textContent=s.vib.toFixed(2)+' g';$('#sC').textContent=s.cur.toFixed(2)+' A';$('#sT').textContent=s.tmp.toFixed(1)+'°C';
+  if(mModel&&!mTrain){const z=Math.max(...['vib','cur','tmp'].map(k=>Math.abs(s[k]-mModel[k].m)/mModel[k].sd));
+    mZ.push(z);if(mZ.length>5)mZ.shift();const zs=mZ.reduce((a,b)=>a+b)/mZ.length;
+    $('#sZ').textContent=zs.toFixed(1);const al=zs>3;$('#mAl').className='alarm '+(al?'no':'ok');$('#mAl').textContent=al?'⚠ חריגה: מומלץ לבדוק את המנוע לפני שתהיה תקלה':'✓ המנוע פועל כרגיל';}
+  mDraw();
+}
+let mZ=[];
+function mDraw(){
+  const c=$('#mCv');const {x,w,h}=fitCanvas(c,220);
+  const lo=0,hi=3,Y=v=>h-14-(v-lo)/(hi-lo)*(h-28);
+  if(mModel){x.fillStyle='rgba(29,138,76,.12)';const a=Y(mModel.vib.m+3*mModel.vib.sd),b=Y(mModel.vib.m-3*mModel.vib.sd);x.fillRect(0,a,w,b-a);x.fillStyle='#1d8a4c';x.font='12px Heebo,Arial';x.textAlign='right';x.fillText('תחום תקין (±3σ)',w-8,a-4)}
+  x.strokeStyle='#dfe4ee';x.lineWidth=1;[0,1,2,3].forEach(v=>{x.beginPath();x.moveTo(0,Y(v));x.lineTo(w,Y(v));x.stroke()});
+  x.fillStyle='#5b6578';x.font='12px Arial';x.textAlign='left';[0,1,2,3].forEach(v=>x.fillText(v+'g',4,Y(v)-3));
+  x.strokeStyle='#2d5bd7';x.lineWidth=2;x.beginPath();mData.forEach((s,i)=>{const px=w-(mData.length-1-i)*(w/149);i?x.lineTo(px,Y(s.vib)):x.moveTo(px,Y(s.vib))});x.stroke();
+  x.fillStyle='#5b6578';x.textAlign='right';x.fillText('רטט (g), 15 השניות האחרונות',w-8,14);
+}
+hooks['s-ml']={enter:()=>{if(!mlSel)selMl('motion');else if(mlSel==='motion')startMotion();else if(mlSel==='voice')kDraw()},leave:stopMotion};
+window.addEventListener('resize',()=>{if(slides[cur]&&slides[cur].id==='s-ml'&&mlSel==='voice')kDraw()});
+
+/* ================= ACTIONS ================= */
+const acts=['משתתפים בהשתלמויות הייעודיות על AI בהוראה ובפרויקטים, שיתקיימו לאורך השנה','משלבים את פרק 8 בתוכנית המיקרו־בקרים לאורך הפרויקט, באופן ספירלי','מוודאים שבכל ספר פרויקט יש נספח תיעוד AI, ומתרגלים עם התלמידים שינויי קוד בעל פה','מתחילים לבחור כיוון ML ולהיערך בציוד ובידע לקראת הפרויקטים של תשפ״ח'];
+let actState=[false,false,false,false];
+try{const s=JSON.parse(localStorage.getItem('ai-elec-acts'));if(Array.isArray(s)&&s.length===4)actState=s}catch(e){}
+function renderActs(){
+  $('#acts').innerHTML='';
+  acts.forEach((a,i)=>{const l=document.createElement('label');l.className='act'+(actState[i]?' done':'');
+    l.innerHTML='<input type="checkbox" '+(actState[i]?'checked':'')+'><span class="num">0'+(i+1)+'</span><span>'+a+'</span>';
+    l.querySelector('input').onchange=e=>{actState[i]=e.target.checked;try{localStorage.setItem('ai-elec-acts',JSON.stringify(actState))}catch(err){}renderActs()};
+    $('#acts').appendChild(l)});
+  const p=Math.round(actState.filter(Boolean).length/4*100);$('#actPct').textContent=p+'%';$('#actMeter').style.width=p+'%';$('#actMeter').style.background=p===100?'var(--good)':'var(--accent)';
+}
+renderActs();
+
+/* ================= START ================= */
+const startAt=parseInt(location.hash.slice(1),10);
+go(isNaN(startAt)?0:startAt-1);
+</script>
+</body>
+</html>
