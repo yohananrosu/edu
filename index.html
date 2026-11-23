@@ -1,119 +1,105 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="he" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>חומרי לימוד</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מגמת הנדסת אלקטרוניקה ומחשבים — כל השקפים</title>
 <style>
-:root{
-  --bg:#f3f5fa; --panel:#ffffff; --ink:#1b2333; --muted:#5b6578; --line:#dfe4ee;
-  --accent:#2d5bd7; --accent-soft:#e7eefc;
-}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Heebo",Arial,sans-serif;font-size:17px;line-height:1.65}
-header{background:linear-gradient(135deg,#13213a,#24407a);color:#fff;padding:34px 16px 26px}
-header .wrap,main{max-width:900px;margin:auto}
-header h1{margin:0 0 6px;font-size:clamp(26px,4.5vw,40px);font-weight:800}
-header p{margin:0;opacity:.85}
-main{padding:24px 16px 60px;display:flex;flex-direction:column;gap:18px}
-.section-title{margin:14px 0 0;font-size:24px;font-weight:800;color:var(--ink);border-bottom:2px solid var(--line);padding-bottom:6px}
-.section-title:first-child{margin-top:0}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(20,30,60,.04)}
-.card h2{margin:0 0 4px;font-size:22px;display:flex;align-items:center;gap:10px}
-.card p{margin:0 0 14px;color:var(--muted)}
-.icon{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--accent-soft);font-size:20px;flex:none}
-.btns{display:flex;flex-wrap:wrap;gap:10px}
-.btn{display:inline-block;border-radius:11px;padding:10px 18px;font-weight:700;text-decoration:none;background:var(--accent);color:#fff}
-.btn:hover{filter:brightness(1.1)}
-.btn.secondary{background:var(--accent-soft);color:var(--accent)}
-audio,video{width:100%;border-radius:12px;display:block}
-video{background:#000}
-footer{text-align:center;color:var(--muted);font-size:14px;padding:20px}
+  :root {
+    --bg: #0f1b2d;
+    --card: #16253b;
+    --card-hover: #1e3250;
+    --text: #eef3fa;
+    --muted: #9fb0c8;
+    --accent: #f28c28;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", Arial, sans-serif;
+  }
+  header {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 28px 16px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  h1 { margin: 0; font-size: clamp(22px, 4vw, 32px); }
+  header p { margin: 6px 0 0; color: var(--muted); }
+  .start {
+    background: var(--accent);
+    color: #1a1a1a;
+    text-decoration: none;
+    font-weight: 700;
+    padding: 12px 22px;
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+  .start:hover { filter: brightness(1.08); }
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 18px;
+  }
+  a.card {
+    display: block;
+    background: var(--card);
+    border-radius: 10px;
+    overflow: hidden;
+    text-decoration: none;
+    color: var(--text);
+    transition: transform .15s, background .15s;
+  }
+  a.card:hover, a.card:focus-visible { transform: translateY(-3px); background: var(--card-hover); }
+  a.card img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    background: #22385a;
+  }
+  a.card span {
+    display: block;
+    padding: 8px 12px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  footer { text-align: center; color: var(--muted); padding: 20px 16px 32px; font-size: 14px; }
 </style>
 </head>
 <body>
-
-<header>
-  <div class="wrap">
-    <h1>חומרי לימוד</h1>
-    <p>מעבדות אינטראקטיביות, סרטונים, הסברים קוליים ודפי פעילות.</p>
-  </div>
-</header>
-
-<main>
-  <h2 class="section-title">שערים לוגיים אוניברסליים</h2>
-
-  <div class="card">
-    <h2><span class="icon">🔬</span>מעבדת NOR</h2>
-    <p>מעבדה אינטראקטיבית: בונים כל פונקציה לוגית משערי NOR בלבד – הדגמות, תרגול וגלריית מעגלים.</p>
-    <a class="btn" href="NOR-LAB.HTML">כניסה למעבדה ←</a>
-  </div>
-
-  <div class="card">
-    <h2><span class="icon">🧪</span>מעבדת NAND</h2>
-    <p>אותו רעיון עם שער אוניברסלי אחר: בונים כל פונקציה לוגית משערי NAND בלבד – הדגמות, תרגול וגלריית מעגלים.</p>
-    <a class="btn" href="NAND-LAB.html">כניסה למעבדה ←</a>
-  </div>
-
-  <div class="card">
-    <h2><span class="icon">🎬</span>סרטון: סודות שער ה-NOR</h2>
-    <p>סרטון הסבר על שער NOR ועל הסיבה שהוא נחשב שער אוניברסלי.</p>
-    <video controls preload="metadata" src="סודות_שער_ה-NOR_.mp4"></video>
-  </div>
-
-  <div class="card">
-    <h2><span class="icon">🎧</span>הסבר קולי: איך שער NOR בונה מחשב שלם</h2>
-    <p>האזנה להסבר על הדרך שבה שער אחד מספיק כדי לבנות את כל הלוגיקה של מחשב.</p>
-    <audio controls preload="metadata" src="איך_שער_NOR_בונה_מחשב_שלם%20(online-audio-converter.com).mp3"></audio>
-  </div>
-
-  <h2 class="section-title">בינה מלאכותית במגמה</h2>
-
-  <div class="card">
-    <h2><span class="icon">🤖</span>בינה מלאכותית במגמת אלקטרוניקה ומחשבים</h2>
-    <p>מצגת אינטראקטיבית: מה משתנה בתשפ״ז ולאן ממשיכים בתשפ״ח. כוללת סימולציות של ציד באגים בקוד שנכתב ב־AI, איתור תקלות עם רב־מודד וירטואלי, תרגול הגנה מבוססת שינויים, מחשבון מפתח ההערכה ודוגמאות ללמידת מכונה.</p>
-    <a class="btn" href="ai_in_electronics.html">כניסה למצגת ←</a>
-  </div>
-
-  <h2 class="section-title">פעילויות נוספות</h2>
-
-  <div class="card">
-    <h2><span class="icon">🥾</span>מתכנן הטיולים בישראל</h2>
-    <p>מקלידים שם של מקום בישראל ומקבלים את מזג האוויר עכשיו, תחזית ל-7 ימים, השעות הנוחות ביותר לטיול והמלצות ציוד.</p>
-    <a class="btn" href="israel_trip_weather.html">לתכנון טיול ←</a>
-  </div>
-
-  <div class="card">
-    <h2><span class="icon">🛡️</span>סיכוני מסע לישראלים בחו"ל</h2>
-    <p>מקלידים מדינה ועיר בירה ומקבלים את אזהרת המל"ל, האזהרה האמריקאית, דיווחי חדשות עדכניים והמלצה על דרגת הסיכון. כולל טבלה שבועית של המדינות המסוכנות ביותר.</p>
-    <a class="btn" href="travel_security.html">לבדיקת יעד ←</a>
-  </div>
-
-  <div class="card">
-    <h2><span class="icon">🌍</span>רעידות אדמה בעולם</h2>
-    <p>גלובוס אינטראקטיבי שמציג רעידות אדמה בעוצמה מעל 3.5 ברחבי העולם, עם בחירת טווח זמן.</p>
-    <a class="btn" href="earthquakes.html">לצפייה בגלובוס ←</a>
-  </div>
-
-  <div class="card">
-    <h2><span class="icon">🔢</span>מספרים אי-זוגיים</h2>
-    <p>טבלת המספרים האי-זוגיים מ-1 עד 100.</p>
-    <a class="btn" href="odd_numbers.html">לדף המספרים ←</a>
-  </div>
-
-  <div class="card">
-    <h2><span class="icon">🧭</span>מצפן מרחוק</h2>
-    <p>מצפן שמציג במחשב את הכיוון שמודד חיישן המצפן של הטלפון, יחד עם הסבר על השדה המגנטי של כדור הארץ. פותחים את דף המצפן במחשב ואת דף החיישן בטלפון.</p>
-    <div class="btns">
-      <a class="btn" href="compass/index.html">דף המצפן (מחשב) ←</a>
-      <a class="btn secondary" href="compass/phone.html">חיישן המצפן (טלפון) ←</a>
+  <header>
+    <div>
+      <h1>מגמת הנדסת אלקטרוניקה ומחשבים</h1>
+      <p>הכשרת מהנדסי מערכות לעידן הבינה המלאכותית · 14 שקפים</p>
     </div>
-  </div>
-</main>
+    <a class="start" href="../electronics-slides.html#1">▶ הצגת המצגת</a>
+  </header>
 
-<footer>חומרי לימוד · מערכות ספרתיות ומדעים</footer>
+  <main id="grid"></main>
 
+  <footer>לחיצה על שקף פותחת את המצגת מאותו שקף</footer>
+
+<script>
+  const TOTAL = 14;
+  const grid = document.getElementById("grid");
+  for (let i = 1; i <= TOTAL; i++) {
+    const n = String(i).padStart(2, "0");
+    const a = document.createElement("a");
+    a.className = "card";
+    a.href = "../electronics-slides.html#" + i;
+    a.innerHTML = `<img src="slide${n}.png" alt="שקופית ${i}" loading="lazy"><span>שקופית ${i}</span>`;
+    grid.appendChild(a);
+  }
+</script>
 </body>
 </html>
