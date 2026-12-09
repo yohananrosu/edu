@@ -1,0 +1,49 @@
+# מעדכן כל 6 שעות את אזהרות המסע של מחלקת המדינה האמריקאית
+# ושומר אותן בקובץ data/us_travel_advisories.json שהדף travel_security.html קורא.
+# (ה-API של מחלקת המדינה לא מאפשר קריאה ישירה מדפדפן, ולכן נשמר עותק במאגר.)
+name: Update US travel advisories
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download advisories
+        run: |
+          mkdir -p data
+          curl -fsSL --retry 3 --max-time 60 https://cadataapi.state.gov/api/TravelAdvisories -o raw.json
+          jq '{
+                fetched: (now | todate),
+                source: "https://cadataapi.state.gov/api/TravelAdvisories",
+                advisories: [ .[] | {
+                  title: .Title, link: .Link, codes: .Category,
+                  updated: .Updated, published: .Published,
+                  summary: (.Summary // "" | gsub("<[^>]+>"; " ") | gsub("&nbsp;"; " ") | gsub("&amp;"; "&")
+                            | gsub("&quot;"; "\"") | gsub("&#39;|&rsquo;"; "'") | gsub("\\s+"; " ") | .[0:1500])
+                } ]
+              }' raw.json > new.json
+          rm raw.json
+
+      - name: Commit if advisories changed
+        run: |
+          if [ -f data/us_travel_advisories.json ] && \
+             [ "$(jq -c .advisories data/us_travel_advisories.json)" = "$(jq -c .advisories new.json)" ]; then
+            echo "No change in advisories"
+            rm new.json
+            exit 0
+          fi
+          mv new.json data/us_travel_advisories.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/us_travel_advisories.json
+          git commit -m "Update US travel advisories"
+          git push
